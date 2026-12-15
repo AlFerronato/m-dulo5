@@ -1,26 +1,39 @@
+
 from collections import deque
 
 
 class Inventory:
     def __init__(self, starting_quantities):
-        self._quantities = {}
-        for sku, value in starting_quantities.items():
-            quantity = value["quantity"] if isinstance(value, dict) else value
-            self._quantities[sku] = quantity
+        self._quantities = starting_quantities.copy()
+
+        for amount in self._quantities.values():
+            if amount < 0:
+                raise ValueError("Quantidade negativa")
 
     def quantity(self, sku):
         if sku not in self._quantities:
             raise ValueError("SKU desconhecido")
+
         return self._quantities[sku]
 
     def sell(self, sku, amount):
-        quantity = self.quantity(sku)
+        self.quantity(sku)
+
         if amount <= 0:
             raise ValueError("Quantidade deve ser positiva")
-        if amount > quantity:
+
+        if amount > self._quantities[sku]:
             raise ValueError("Quantidade insuficiente")
+
         self._quantities[sku] -= amount
-        return self._quantities[sku]
+
+    def restore(self, sku, amount):
+        self.quantity(sku)
+
+        if amount <= 0:
+            raise ValueError("Quantidade deve ser positiva")
+
+        self._quantities[sku] += amount
 
 
 class SaleDesk:
@@ -35,14 +48,40 @@ class SaleDesk:
     def submit(self, sku, amount):
         if amount <= 0:
             raise ValueError("Quantidade deve ser positiva")
+
         self._inventory.quantity(sku)
+
         self._pending.append((sku, amount))
+
         return len(self._pending)
 
     def process_next(self):
         if not self._pending:
-            raise ValueError("Nao existem pedidos pendentes")
-        sku, amount = self._pending.popleft()
-        remaining = self._inventory.sell(sku, amount)
+            raise ValueError("Nenhum pedido pendente")
+
+        pedido = self._pending.popleft()
+        sku, amount = pedido
+
+        self._inventory.sell(sku, amount)
+
         self._history.append((sku, amount))
-        return remaining
+
+        return self._inventory.quantity(sku)
+
+    def undo_last(self):
+        if not self._history:
+            raise ValueError("Nenhuma venda para desfazer")
+
+        sku, amount = self._history[-1]
+
+        self._inventory.restore(sku, amount)
+
+        self._history.pop()
+
+        return self._inventory.quantity(sku)
+
+    def pending_count(self):
+        return len(self._pending)
+
+    def undo_count(self):
+        return len(self._history)
