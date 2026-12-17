@@ -1,4 +1,7 @@
 
+
+from itertools import product, combinations, permutations
+
 operating_systems = ["Windows", "Linux", "macOS"]
 browsers = ["Chrome", "Firefox", "Safari", "Edge"]
 languages = ["English", "Portuguese", "Spanish"]
@@ -84,3 +87,28 @@ for test in all_tests:
     sso_tests.append(test)
 
 assert len(sso_tests) == 864
+
+feature_names = ["Notifications", "Export", "Analytics", "Offline Mode"]
+
+all_tests_product = []
+
+for test in product(
+    operating_systems,
+    browsers,
+    languages,
+    authentication,
+    alternativa,
+    alternativa,
+    alternativa,
+    alternativa
+):
+    all_tests_product.append(test)
+
+assert len(all_tests_product) == 1152
+assert set(all_tests) == set(all_tests_product)
+
+feature_combinations = list(combinations(feature_names, 2))
+feature_permutations = list(permutations(feature_names, 2))
+
+assert len(feature_combinations) == 6
+assert len(feature_permutations) == 12
